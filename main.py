@@ -9,19 +9,21 @@ ENTRY = "12% was my emergency fund; you blew it on max brightness and a video yo
 
 
 def write_entry():
-    primary = os.path.join(os.sep + "output", "entry.txt")
-    try:
-        os.makedirs(os.path.dirname(primary), exist_ok=True)
-        with open(primary, "w", encoding="utf-8", newline="") as handle:
-            handle.write(ENTRY)
-        return primary
-    except OSError:
-        fallback_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "output")
-        os.makedirs(fallback_dir, exist_ok=True)
-        fallback = os.path.join(fallback_dir, "entry.txt")
-        with open(fallback, "w", encoding="utf-8", newline="") as handle:
-            handle.write(ENTRY)
-        return fallback
+    if not ENTRY or len(ENTRY) > 140 or "\n" in ENTRY:
+        raise ValueError("entry must be one non-empty line of at most 140 characters")
+    primary_dir = os.sep + "output"
+    fallback_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "output")
+    last_error = None
+    for directory in (primary_dir, fallback_dir):
+        try:
+            os.makedirs(directory, exist_ok=True)
+            path = os.path.join(directory, "entry.txt")
+            with open(path, "w", encoding="utf-8", newline="") as handle:
+                handle.write(ENTRY)
+            return path
+        except OSError as error:
+            last_error = error
+    raise last_error
 
 
 def main():
